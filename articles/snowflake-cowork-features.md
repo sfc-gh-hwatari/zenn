@@ -1,5 +1,5 @@
 ---
-title: "Snowflake CoWorkで何ができるか、主な機能を実際の画面で試した"
+title: "Snowflake CoWorkでできること：質問から資料作成、ダッシュボード、外部ツール連携まで"
 emoji: "🤝"
 type: "tech"
 topics: ["snowflake", "cowork", "aiagent", "llm", "ai"]
@@ -16,95 +16,62 @@ publication_name: "snowflakejp"
 
 こんにちは。Snowflakeでソリューションエンジニアをしている渡利です。
 
-Snowflake CoWork（以下、CoWork）は、業務担当者が自然言語でデータに質問し、分析から資料作成、定期レポートまでを任せられるAIエージェントです。旧称はSnowflake Intelligenceです。2026年は、アーティファクトとドキュメント生成のGAに続き、11月のSnowflake Expedition 2026でProfilesとDashboardsが発表されました。
+Snowflake CoWork（以下、CoWork）は、Snowflakeにあるデータについて、普段の言葉で質問できるAIエージェントです。旧称はSnowflake Intelligenceです。答えをグラフや表で返すだけでなく、原因の調査や資料の作成、定期レポートの配信まで任せられます。
 
-機能が増えてきたので、公開ドキュメントで機能を洗い出し、主な機能を実際の画面で試しました。前半では、業務で使う人向けに画面を中心に紹介します。後半では、管理者向けに有効化の前提と設定のポイントをまとめます。
+この記事では、業務で数字を扱う方（営業、マーケティング、経営企画など）に向けて、CoWorkで何ができるかを実際の画面で紹介します。エージェントの作り方や権限の設定など、管理者向けの内容は扱いません。
+
+Snowflakeにはいくつかの画面があり、CoWorkはSQLを書かない人のための入口です。画面ごとの使い分けは、次の記事が分かりやすいです。
+
+https://zenn.dev/snowflakejp/articles/be0c2053116787
 
 :::message alert
-製品仕様の説明は2026年12月26日時点の公開ドキュメントに基づきます。画面は2026年12月25日と26日に撮影しました。機能のステータス（GA・Preview）や画面は今後変わる可能性があります。
+機能の説明は2026年12月26日時点の公開ドキュメントに基づきます。画面は2026年12月25日と26日に撮影しました。機能の提供状況や画面は、今後変わる可能性があります。
 
 :::
 
-## 結論
+## CoWorkでできること
 
-試して分かったことを、先にまとめます。
+CoWorkでできることは、大きく6つに分けられます。
 
-- 保存したグラフを最新のデータで更新できるかは、セマンティックビューの作りで決まりました。テーブル間のリレーションシップがないと、エージェントはデータをサンドボックスで結合し、保存したグラフにSQLが残りません。
-- PowerPointとHTMLレポートは、どちらも「ドキュメント生成」の出力形式です。PDFとWordも作れます。エージェントにはcode executionツールが必要です。
-- Deep Researchは、質問を複数の調査に分けて並列に進め、監査のステップを挟んでからレポートにまとめます。今回の質問では数分で結果が返りました。
-- ユーザースキルとAutomationsは、どちらも会話から作れます。直前に作ったスキルとメモリの内容は、Automationの指示文にも反映されました。
-- Cortex Analystが生成したSQLはユーザー本人の権限で実行されますが、Cortex Searchは検索サービスの所有者の権限で検索します。権限の設計は、ツールごとに確認してください。
+![Snowflake CoWorkでできることを6つに分けた図。聞く・深掘りする・資料にする・ダッシュボードで見る・任せる・つなぐのカードが並ぶ。](/images/snowflake-cowork-features/00-what-you-can-do.png)
 
-## Snowflake CoWorkとは
+| やりたいこと | 使う機能 | 提供状況 |
+| --- | --- | --- |
+| データに質問する | チャット | GA |
+| 原因を調べる | Deep Research | GA |
+| 分析を資料にする | ドキュメント生成（PowerPoint・HTML・PDF・Word） | GA |
+| ダッシュボードを見ながら質問する | Dashboards | Public Preview |
+| 結果を保存して共有する | アーティファクト | GA |
+| 手順を保存して繰り返す | ユーザースキル | GA |
+| 好みを覚えてもらう | メモリ | 頼んで覚えさせるのはGA、会話から自動で覚えるのはPublic Preview |
+| 定期レポートを受け取る | Automations | GA |
+| 外部のツールとつなぐ | コネクタ（MCP） | GA。今回のDraw.ioのつなぎ方（AI GatewayのTools）はPublic Preview |
+| Slack・Teams・スマホから使う | 連携とモバイルアプリ | SlackとAndroidはPublic Preview、TeamsとiOSはGA |
 
-CoWorkは、Webブラウザ（ai.snowflake.com）のほか、モバイルアプリやSlackからも使えます。Microsoft TeamsとMicrosoft 365 Copilotからは、CoWorkと同じエージェントを呼び出せます。
+使える機能とデータは、会社の管理者が用意したエージェントと権限で決まります。この記事と同じ画面にならない場合は、管理者に確認してください。
 
-https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork
+2026年6月のSnowflake Summitで発表された新機能の流れは、次のレポートが参考になります。
 
-裏側では、Cortex Agentsが動いています。エージェントは複数のツールを組み合わせて回答します。たとえば、セマンティックビューを使うCortex Analyst、文書を検索するCortex Search、サンドボックスでPythonを実行するcode executionです。
+https://zenn.dev/finatext/articles/snowflake-summit-2026-cortex-cowork
 
-![CoWorkの処理の流れ。質問する、振り分ける、ツールを使って調べる、回答・成果物の4段階を示した図。下にガバナンスとSnowflakeのデータが並ぶ。](/images/snowflake-cowork-features/00-how-it-works.png)
-
-## 機能の全体像
-
-公開ドキュメントと発表資料をもとに、CoWorkの機能を4つに分けて整理しました。
-
-![Snowflake CoWorkの機能マップ。機能を4つの列に分けて並べ、下にCortex Agentsとガバナンスを置いた図。](/images/snowflake-cowork-features/00-feature-map.png)
-
-機能ごとのステータスは次のとおりです。括弧内はGAになった時期で、確認できたものだけ載せています。Profilesは図の下段にあるCortex Agents側の機能なので、分類を「土台」としました。
-
-| 分類 | 機能 | 概要 | ステータス |
-| --- | --- | --- | --- |
-| 聞く・調べる | チャット | 構造化データと文書に自然言語で質問する | GA（2025年11月） |
-| 聞く・調べる | Deep Research | 質問を分解して並列に調べ、出典付きのレポートにする | GA（2026年7月） |
-| 聞く・調べる | Extended thinking | 1つの回答をより深く推論する | GA |
-| 聞く・調べる | ファイル添付 | PDF・Excel・pptx・画像などを最大5ファイル添付する | GA |
-| 聞く・調べる | Analytical search | 大量の文書を横断して件数や傾向を集計する | Public Preview |
-| 見せる・まとめる | チャート・表・地図 | Vega-Liteの大半の種類のチャートで可視化する | GA（地図はPreview） |
-| 見せる・まとめる | アーティファクト | チャートや表を保存し、会話をスナップショットで共有する | GA（2026年6月） |
-| 見せる・まとめる | ドキュメント生成 | PDF・Word・PowerPoint・HTMLを作る | GA（2026年10月） |
-| 見せる・まとめる | Dashboards | Snowflake CoCo（Cortex Code）で作ったダッシュボードをCoWorkで開いて質問する | Public Preview |
-| 任せる・繰り返す | Automations | 質問を定期的に再実行し、結果をメールで届ける | GA（2026年9月） |
-| 任せる・繰り返す | ユーザースキル | 作業手順を保存し、`/スキル名` で呼び出す | GA（2026年8月にPublic Previewで開始） |
-| 任せる・繰り返す | メモリ | 好みや前提を覚えて次の会話に使う | 明示的な保存はGA、自動学習はPublic Preview |
-| つながる | MCPコネクタ | Gmail・Jira・Salesforceなどの参照と操作 | GA |
-| つながる | Slack | DMやメンションでCoWorkに質問する | Public Preview |
-| つながる | Teams / Microsoft 365 Copilot | 同じエージェントをMicrosoft 365から使う | GA（2025年11月） |
-| つながる | モバイルアプリ | iOSとAndroidでCoWorkを使う | iOSはGA、AndroidはPublic Preview |
-| 土台 | Profiles | 質問を専門エージェントへ自動で振り分ける | Public Preview |
-
-ここからは、このうち実際に動かせた機能を画面で紹介します。
-
-## 今回試した構成
+## 今回試した環境
 
 | 項目 | 内容 |
 | --- | --- |
-| 画面 | ai.snowflake.com（表示言語は英語。Agent Studioは日本語） |
-| エージェント | 検証用に作った「リテール分析デモ」（撮影後に削除） |
-| データ | Snowflake公式のGetting startedで使う架空のアパレル小売データ |
-| データの中身 | 売上、商品、キャンペーン、SNSの言及数、サポート問い合わせ（売上は2025年5月16日〜8月14日） |
-| ツール | Cortex Analyst、Cortex Search、チャート作成、code execution |
-| ウェアハウス | X-Small |
+| 画面 | ai.snowflake.com（表示言語は英語） |
+| エージェント | 検証のために用意した「リテール分析デモ」 |
+| データ | Snowflake公式のGetting startedで使う、架空のアパレル小売のデータ（2025年5月〜8月の売上、キャンペーン、SNSの言及数、問い合わせ） |
+| 資料のテンプレート | 架空のブランド「Frostberry Apparel」として、この記事のために作ったもの |
 
-サポート問い合わせのチャット記録は、日本語に訳したテーブルを使いました。エージェントの定義は、後半の管理者向けの章に載せています。
+## 1. 質問すると、グラフと表で答えてくれる
 
-## 前半：画面で見るCoWorkの機能
+CoWorkを開くと、質問の入力欄が表示されます。入力欄の下には、エージェントに設定された質問の例が並びます。
 
-### 1. ホーム画面と「＋」メニュー
+![CoWorkのホーム画面。入力欄の下にエージェント「リテール分析デモ」が選ばれ、質問の例が3つ並ぶ。](/images/snowflake-cowork-features/01-home.png)
 
-CoWorkを開くと、質問の入力欄とエージェントの選択ボタンが表示されます。入力欄の下には、エージェントに設定した質問の例が並びます。
-
-![CoWorkのホーム画面。入力欄の下にエージェント「リテール分析デモ」が選ばれ、質問の例が3つ並ぶ。左端にナビゲーションのアイコンがある。](/images/snowflake-cowork-features/01-home.png)
-
-左端のアイコンは、上から新しいチャット、Artifacts、Automations、Capabilities、検索です。Capabilitiesには、スキルとMCPコネクタ、エージェントのタブがあります。
-
-入力欄の「＋」を押すと、追加の機能が選べます。
+入力欄の「＋」からは、ファイルの添付、Deep Research、スキル、コネクタを選べます。PDF、Excel、PowerPoint、画像などのファイルは、1つ50MB未満のものを5つまで添付できます。
 
 ![「＋」メニュー。Upload files、Deep Research（トグル）、Skills、Connectorsの4項目が並ぶ。](/images/snowflake-cowork-features/02-plus-menu.png)
-
-Upload filesでは、PDF、Word、Excel、CSV、pptx、画像などを添付できます。1ファイル50MB未満で、最大5ファイルまでです。添付したファイルはユーザーのステージに保存され、同じスレッドの中で使えます。
-
-### 2. 質問すると、グラフと表で返ってくる
 
 「2025年6月〜8月の製品カテゴリ別の売上推移を見せて」と聞いてみました。
 
@@ -112,318 +79,244 @@ Upload filesでは、PDF、Word、Excel、CSV、pptx、画像などを添付で�
 
 推移はグラフ、内訳は表で返ってきました。7月はFitness Wearだけが、前月の約3倍に伸びています。
 
-ただし、回答文の「約2.2倍」は、表の値（約218万円から約678万円）と合いません。計算すると約3.1倍です。このあと実行したDeep Researchでは「約3倍」と出ていました。
-
-グラフの「Explore」を押すと、グラフと集計データが並んで表示されました。フィルターの追加やグラフの編集もここで行います。
+グラフの「Explore」を押すと、グラフと集計データが並んで表示されます。フィルターをかけたり、グラフの種類を変えたりするのもこの画面です。
 
 ![Explore画面。右側にグラフ、その下にTableとSQLのタブがあり、カテゴリ・月・売上金額の集計データが表示されている。](/images/snowflake-cowork-features/04-explore.png)
 
-手動のグラフ編集は、棒・折れ線・円・散布図に対応しています。それ以外のチャートは、チャットで変更を頼みます。
+なお、このときの回答文には「約2.2倍」と書かれていて、表の値（約218万円から約678万円、約3.1倍）と合いませんでした。グラフと表が正しくても、文章の要約で計算を誤ることがあります。資料に使う数字は、表の値で確かめてください。
 
-### 3. アーティファクト：保存して後から開く・共有する
+## 2. 原因を深掘りする：Deep Research
 
-グラフ右上のブックマークのアイコンを押すと、アーティファクトとして保存されます。保存したものは、左のナビのArtifactsにまとまります。
-
-![Artifactsの一覧。保存したカテゴリ別売上のグラフ、既存の月次売上推移のグラフ、HTMLレポートがカードで並ぶ。HTMLレポートのプレビューはぼかしている。](/images/snowflake-cowork-features/05-artifacts.png)
-
-一覧の上部には、名前の検索欄と、作成者・種類の絞り込みがあります。HTMLレポートのプレビューは、検証とは関係のない既存のものなので、ぼかしています。
-
-アーティファクトには、次の種類があります。
-
-| 種類 | 中身 | データの見え方 |
-| --- | --- | --- |
-| Chart | チャートや表 | 開いた人の権限でクエリを再実行する |
-| Dashboard | ダッシュボード | 開いた人の権限でクエリを実行する |
-| Report | HTMLレポート | 保存した時点の内容を表示する |
-| File | PDFやPowerPointなどのファイル | 保存した時点の内容を表示する |
-| Thread | CoWorkの会話 | 共有した時点の内容を表示する |
-
-Chartは、最後に見てから12時間以上たって開くと、元のSQLを再実行して更新されます。再実行は見る人の権限で行われます。そのため、同じアーティファクトでも人によって結果は変わります。
-
-今回保存したグラフは、エージェントがサンドボックスでデータを結合して作ったものでした。そのため、ExploreのSQLタブには「No SQL available」と表示されました。一覧を見ても、既存のグラフにある更新のアイコンが、今回のグラフにはありません。最新のデータで見直したいグラフは、SQLで集計した結果を保存してください。原因と対策は、後半の「セマンティックビューにリレーションシップを定義する」で説明します。
-
-会話全体を共有するときは、画面右上の「Share」を押します。押すとすぐにリンクがコピーされました。
-
-![会話画面の上部。Shareボタンを押した直後に「Link copied. Share this link with others in your organization.」と表示されている。](/images/snowflake-cowork-features/14-share.png)
-
-共有した会話は、その時点のスナップショットです。共有された人は、元のデータへの権限がなくても、保存された内容を見られます。共有する前に、見せてよい内容かを確認してください。
-
-### 4. Deep Research：「なぜ」を調べてもらう
-
-Deep Researchは、原因の調査のような答えが1つに決まらない質問向けのモードです。「＋」メニューのトグルをオンにすると、入力欄に「Research」と表示されます。
+Deep Researchは、原因の調査のように、答えが1つに決まらない質問のためのモードです。「＋」メニューでオンにすると、入力欄に「Research」と表示されます。
 
 ![「＋」メニューでDeep Researchのトグルをオンにした状態。入力欄の下にResearchのチップが付いている。](/images/snowflake-cowork-features/06-deepresearch-toggle.png)
 
 先ほどのグラフで気になった点を、「7月にFitness Wearの売上が伸びた理由を、キャンペーン・SNSの言及・サポート問い合わせの観点から調べて」と聞きました。
 
+CoWorkは質問をいくつかの調査に分け、並行して調べてから結果を突き合わせます。今回は、問い合わせの分析と、キャンペーンとSNSの分析が別々に進み、最後に内容を点検するステップが入りました。結果は数分で返ってきました。
+
 ![Deep Researchの実行手順。データの取得とグラフの作成に続き、Swarm WorkerとSwarm Auditorの3つのステップと所要時間が並ぶ。](/images/snowflake-cowork-features/07-deepresearch-steps.png)
 
-実行の手順を開くと、問い合わせの分析と、キャンペーンとSNSの分析が、別々のSwarm Workerとして動いていました。あわせて、Swarm Auditorが共有メモを監査するステップも入っています。所要時間は、それぞれ34.6秒、53.0秒、1分26秒でした。
+レポートの結論は「7月の伸びは、ほぼすべて7月1日〜7日の1週間に集中している」でした。同じ期間に、インフルエンサーのInstagram投稿が急増していたという分析です。
 
 ![Deep Researchのレポートの冒頭。7月の伸びが7月1日〜7日に集中し、同じ期間にインフルエンサーの投稿が急増したと説明している。](/images/snowflake-cowork-features/08-deepresearch-report.png)
 
-レポートの結論は「7月の伸びは、ほぼ全部が7月1日〜7日の1週間に集中している」でした。同じ期間に、インフルエンサーのInstagram投稿が急増していたという分析です。
-
 ![レポートの2章。SNSの言及数の日次推移の棒グラフで、7月1日〜7日だけ言及数が跳ね上がっている。](/images/snowflake-cowork-features/09-deepresearch-sns.png)
 
-キャンペーンと問い合わせについても調べたうえで、主な要因ではないと判断していました。レポートの最後には、分かったのは時期の一致までで、因果関係は確かめていないという注意書きがあります。数字の根拠と、分かっていないことを分けて書いてくれるので、人に渡す資料の下書きとして使いやすいと感じました。
+キャンペーンと問い合わせも調べたうえで、主な要因ではないと判断していました。最後には、分かったのは時期の一致までで、因果関係は確かめていないという注意書きもあります。根拠の数字と、まだ分かっていないことが分けて書かれているので、報告資料の下書きとして使いやすいと感じました。
 
-ドキュメントによると、調査には最大10分ほどかかります。エージェントでWeb検索を有効にしていれば、Webの情報も調べて出典に含めます。今回のエージェントはWeb検索をオフにしていました。
+## 3. 分析をそのまま資料にする：PowerPoint・HTMLレポート
 
-### 5. ドキュメント生成：PowerPointとHTMLレポート
+CoWorkは、会話で進めた分析をもとに、PowerPoint、HTMLレポート、PDF、Wordのファイルを作れます。できたファイルはチャットの中でプレビューでき、ダウンロードして手元で直すこともできます。
 
-同じ会話で「ここまでの分析を経営層向けに5枚程度のPowerPointにまとめて」と頼みました。
+### 自社のテンプレートでPowerPointを作る
 
-![PowerPointの生成結果。fitness-wear-july-sales-analysis.pptxのファイルカードに、ダウンロードと拡大のボタンが付いている。](/images/snowflake-cowork-features/10-pptx-card.png)
+PowerPointは、テンプレート（.pptx）を添付すると、そのデザインに合わせて作ります。今回は、架空のブランド「Frostberry Apparel」のテンプレートを用意しました。紺とベリー色を基調にして、表紙・本文・区切りの見本スライドを3枚入れています。
 
-数分で、5枚のスライドが完成しました。ファイルカードの拡大ボタンを押すと、CoWorkの中でスライドが開きます。
+テンプレートを添付して、次のように頼みました。
 
-![PowerPointのプレビュー。表紙、カテゴリ別の月次売上の棒グラフ、売上とSNS言及数を並べたグラフのスライドが縦に並ぶ。](/images/snowflake-cowork-features/11-pptx-preview.png)
+![入力欄にfrostberry-template.pptxを添付し、経営会議用のPowerPointの構成と書き方を指定した依頼文を入力した状態。](/images/snowflake-cowork-features/10-pptx-prompt.png)
 
-途中で一度コマンドが失敗しましたが、エージェントがやり直して完成させています。完成後にはスライドを画像にして全ページを確認し、折り返していた見出しを短くしたと報告がありました。
+スライドの順番に加えて、「タイトルは結論を1文で書く」「グラフには期間と出典を入れる」と、資料の書き方も伝えています。
 
-続けて「同じ内容をグラフ付きのHTMLレポートにして」と頼みました。
+10分足らずで、8枚のスライドができました。
 
-![HTMLレポートの生成結果。ファイルカードにPublish artifactボタンがあり、その下にレポートの構成が説明されている。](/images/snowflake-cowork-features/12-html-card.png)
+![生成された8枚のスライドの一覧。表紙、要点、KPI、週次推移、急増の要因、地域別、問い合わせのリスク、次のアクションが並ぶ。](/images/snowflake-cowork-features/11-pptx-slides.png)
 
-HTMLのファイルカードには、アーティファクトとして公開する「Publish artifact」ボタンがあります。今回は公開せず、プレビューだけを確認しました。
+テンプレートの紺とベリー色の配色と、タイトルの下の線が、全スライドでそろっています。見本スライドは消えていました。各スライドのタイトルは、「Fitness Wear急増の起点はインフルエンサー投稿、広告ではない」のような結論の1文です。
 
-![HTMLレポートのプレビュー。タイトルの下に要点と、約3.1倍・約10倍・3,699件の3つの数字のカードが並ぶ。](/images/snowflake-cowork-features/13-html-preview.png)
+中でも分かりやすかったのが、5枚目の要因のスライドです。
 
-PowerPointでは、会社のテンプレート（.pptx）をチャットに添付すると、そのデザインに合わせて作れます。毎回同じ構成で作りたい場合は、ユーザースキルやエージェントのスキルで手順を決めておく方法もあります。
+![5枚目のスライド。日次売上の棒グラフにSNS言及数の折れ線を重ね、キャンペーン期間を帯で示す。右に売上・SNS・キャンペーンの根拠が並ぶ。](/images/snowflake-cowork-features/11b-pptx-slide-cause.png)
 
-### 6. ユーザースキル：作業の手順を保存する
+売上の棒グラフにSNSの言及数を重ね、キャンペーンの期間を帯で示しています。キャンペーン中の6月後半は、売上が伸びていません。SNSの投稿が増えた7月1日〜7日だけ、売上は跳ね上がっています。この関係を、1枚で読み取れます。右側には売上、SNS、キャンペーンの3つの根拠が、数字付きで並びます。グラフの下には、期間と出典（使ったテーブル）も入っていました。
 
-ユーザースキルは、繰り返す作業の手順を保存しておく機能です。`/スキル名` で明示的に呼び出せるほか、会話の内容がスキルの説明に合うと自動で使われます。
+チャットの回答には、ファイルのカードと資料の要点が表示されます。
 
-新しい会話で「カテゴリ別・地域別の売上を前週比で集計し、要点を3つにまとめる『週次売上サマリー』スキルを作って」と頼みました。
+![PowerPointの生成結果。frostberry-2025-summer-sales-review.pptxのカードの下に、作ったデッキの説明と主な結論が並ぶ。](/images/snowflake-cowork-features/12-pptx-answer.png)
+
+回答の最後には、確認してほしい点も書かれていました。たとえば、データに通貨の情報がないので、金額を「35.03M」のように通貨なしで書いたことです。ThermoJacket Proは、問い合わせデータと商品マスタで商品名が一致せず、売上を出せなかったともありました。社外向けの資料として使う前に、こうした注意点を読んで直してください。
+
+ダウンロードしたファイルでは、文字はすべて編集できるテキストでした。グラフは、3枚目が図形、4〜7枚目が画像で入っています。配色はテンプレートと同じ色ですが、スライドマスターは標準のものになっていました。社内のルールでマスターの使い方が決まっている場合は、生成したあとで確かめてください。
+
+### 同じ内容をHTMLレポートにする
+
+続けて、同じチャットで次のように頼みました。
+
+> 同じ内容を、グラフ付きのHTMLレポートにしてください。冒頭にKPIカードを置き、スライドのようにスクロールして読める構成にしてください。グラフはマウスを合わせると数値が出るようにし、配色はテンプレートと同じ紺とベリーの色にしてください。
+
+数分でできたHTMLレポートは、チャットの右側にプレビューで開きます。表紙、KPIカード、目次のあとに、PowerPointと同じ内容の7つの節が続きます。
+
+![HTMLレポートのプレビュー。紺の表紙の下に4つのKPIカードと、各節へのリンクが並ぶ。](/images/snowflake-cowork-features/13-html-report.png)
+
+グラフにマウスを合わせると、その日の数値が表示されます。
+
+![HTMLレポートの要因の節。売上とSNS言及数とクリック数を重ねたグラフで、7月1日にマウスを合わせて3つの数値を表示している。](/images/snowflake-cowork-features/13b-html-tooltip.png)
+
+なお、CoWorkは回答の中で、作業環境ではグラフのライブラリを読み込めず、グラフの表示は確認できていないと書いていました。プレビューで開くと、グラフは問題なく表示されました。AIが「確認できていない」と書いた点は、自分の目で確かめておくと安心です。
+
+HTMLレポートのカードには「Publish artifact」のボタンがあり、押すとアーティファクトとして保存されます（5章）。
+
+## 4. ダッシュボードを見ながら質問する：Dashboards
+
+Snowflakeでは、ダッシュボードもAIと一緒に作れます。Snowsightの中でSnowflake CoCo（Cortex Code）に「こういうダッシュボードを作って」と頼むと、ダッシュボードが作られます。公開したダッシュボードは、CoWorkで開いて質問できます。この機能はPublic Previewです。
+
+今回は、CoCoに次のように頼んでダッシュボードを作りました。
+
+> 架空のアパレル小売の「2025年夏 売上ダッシュボード」を作ってください。上段にKPI（売上合計・販売数量・平均単価）、カテゴリ別の週次売上推移（折れ線）、地域別の売上（棒）、キャンペーン別のインプレッションとクリック数（表）を置き、期間・カテゴリ・地域のフィルターを付けてください。
+
+CoCoはデータを確かめながら作業を進め、途中で集計の方法を選ぶよう確認してきました。数分でダッシュボードができ、金額の表示や期間の初期値も、チャットで頼んで直せました。
+
+公開したダッシュボードをCoWorkで開くと、こう表示されます。上部のフィルターで期間・カテゴリ・地域を絞れます。画面の下には「Ask a follow-up about this dashboard」という入力欄があります。
+
+![CoWorkで開いたダッシュボード。上段に売上合計・販売数量・平均単価のKPI、中段にカテゴリ別の週次売上推移の折れ線グラフと地域別売上の棒グラフ、下に質問の入力欄が並ぶ。](/images/snowflake-cowork-features/23-dashboard.png)
+
+折れ線グラフを見ると、6月末の週にFitness Wearだけが跳ね上がっています。そこで、6月29日の週にFitness Wearが急増した理由を、地域別の内訳と合わせて聞きました。
+
+![ダッシュボードについて質問した結果。左に回答、右にダッシュボードが並ぶ。回答はインフルエンサーNovaFitStarの投稿が原因で、SNS言及数が約19倍に増えたと説明している。](/images/snowflake-cowork-features/24-dashboard-chat.png)
+
+回答は、ダッシュボードを開いたまま横に表示されました。ダッシュボードの数字に加えて、SNSの言及数やキャンペーンのデータも調べて、次のように答えています。
+
+- 急増の原因は、インフルエンサー「NovaFitStar」がSNSでFitness Wearを取り上げたことと考えられる。
+- SNSの言及数は、前の3週間の約19倍に増えた。
+- キャンペーンは前の週から同じ規模で続いていたので、それだけでは説明できない。
+- 4地域とも、通常の8〜9倍とほぼ同じように伸びた。
+
+ダッシュボードで「何が起きたか」を見て、そのまま「なぜか」を聞けるのが便利な点です。ダッシュボードは、開いた人の権限で最新のデータを表示します。
+
+Dashboardsについて詳しく知りたい方は、次の2本の記事がおすすめです。1本目はBIツールとの違いと、これからのBIの考え方を、2本目は実際の作り方を画面付きで解説しています。
+
+https://zenn.dev/dataheroes/articles/snowflake-dashboards-2-and-future-of-bi
+
+https://zenn.dev/kou_zenn/articles/snowflake-new-dashboard
+
+## 5. 保存して共有する：アーティファクト
+
+グラフ右上のブックマークのアイコンを押すと、アーティファクトとして保存されます。保存したものは、左のナビゲーションのArtifactsにまとまります。
+
+![Artifactsの一覧。保存したカテゴリ別売上のグラフ、既存の月次売上推移のグラフ、HTMLレポートがカードで並ぶ。HTMLレポートのプレビューはぼかしている。](/images/snowflake-cowork-features/05-artifacts.png)
+
+HTMLレポートのプレビューは、検証とは関係のない既存のものなので、ぼかしています。
+
+保存したグラフとダッシュボードは、開いた人の権限でデータを取り直します。HTMLレポートやファイル、共有した会話は、保存した時点の内容を表示します。
+
+会話全体を共有するときは、画面右上の「Share」を押します。押すとすぐにリンクがコピーされました。
+
+![会話画面の上部。Shareボタンを押した直後に「Link copied. Share this link with others in your organization.」と表示されている。](/images/snowflake-cowork-features/14-share.png)
+
+共有された人は、元のデータを見る権限がなくても、共有された内容を見られます。社外秘の数字や顧客名が入っていないか、共有する前に確かめてください。
+
+## 6. いつもの作業を任せる：スキル・メモリ・Automations
+
+### ユーザースキル：作業の手順を保存する
+
+ユーザースキルは、繰り返す作業の手順を保存しておく機能です。`/スキル名` で呼び出せるほか、依頼の内容がスキルの説明に合うと自動で使われます。
+
+「カテゴリ別・地域別の売上を前週比で集計し、要点を3つにまとめる『週次売上サマリー』スキルを作って」と頼むと、手順を整理してスキルを作ってくれました。
 
 ![スキル作成の回答。「週次売上サマリー」スキルを作りました、と表示され、呼び出し方の例とスキルの流れが並ぶ。](/images/snowflake-cowork-features/15-skill-created.png)
 
-CoWorkは手順を整理し、「次のセッションから使えます」と答えました。実行の手順を開くと「Loaded skill skill-development」とあり、スキル作成用の手順を読み込んでから作っていました。
+新しいチャットで `/` を入力すると、作ったスキルが候補に出ます。
 
-新しいチャットで `/` を入力すると、作ったスキルが候補に出ます。説明と、呼び出しのきっかけになる言葉も表示されました。
-
-![入力欄に「/」を入力した状態。メニューにweekly-sales-summaryとCreate newが並び、スキルの説明と呼び出しのきっかけになる言葉がツールチップで表示されている。](/images/snowflake-cowork-features/16-skill-slash-menu.png)
+![入力欄に「/」を入力した状態。メニューにweekly-sales-summaryとCreate newが並び、スキルの説明がツールチップで表示されている。](/images/snowflake-cowork-features/16-skill-slash-menu.png)
 
 スキル名に続けて「2025年7月7日の週」と送ると、手順どおりに前週比を集計して、要点3つと表とグラフを返しました。
 
 ![スキルの実行結果。メッセージにweekly-sales-summaryのチップが付き、回答に全体・カテゴリ・地域の要点3つが並ぶ。](/images/snowflake-cowork-features/16b-skill-run.png)
 
-保存したスキルは、Capabilities > Skillsに並びます。開くと中身は `SKILL.md` というファイルで、対象週の決め方や集計のSQLが書かれていました。右上には、チャットでの編集、ダウンロード、削除のボタンがあります。
+なお、最初に試したときは、「作りました」という回答のあとも一覧に出ませんでした。2回目は同じ依頼で登録されました。作ったスキルは、Capabilities > Skillsか `/` のメニューに出ているかを確かめてから使ってください。
 
-![Capabilities > Skillsのスキルの詳細。SKILL.mdに対象週の決め方と集計の手順が書かれ、右上に編集・ダウンロード・削除のボタンがある。](/images/snowflake-cowork-features/16c-skill-detail.png)
+### メモリ：好みを覚えてもらう
 
-### 7. メモリ：好みを覚えてもらう
-
-次に、「今後グラフは棒グラフを優先して。覚えておいて」と伝えました。
+「今後グラフは棒グラフを優先して。覚えておいて」と伝えると、回答の下に「Memory updated」と表示されました。
 
 ![メモリ保存の回答。グラフは棒グラフを優先して作ります、という返事の下に「Memory updated」と表示されている。](/images/snowflake-cowork-features/17-memory.png)
 
-回答の下に「Memory updated」と表示されました。保存した内容は、ユーザーメニューのSettings > Memoriesに並びます。
+覚えた内容は、ユーザーメニューのSettings > Memoriesに並び、ここから削除もできます。
 
 ![SettingsのMemories画面。Reference saved memoriesのトグルと、保存されたメモリ（グラフは棒グラフを優先する）が表示されている。](/images/snowflake-cowork-features/18-memories-settings.png)
 
-保存されたメモリには、内容と「How to apply」として使い方が書かれていました。不要なものは、この画面から削除します。「Reference saved memories」をオフにすると、保存したメモリを使わずに回答します。
+頼まなくても、会話から好みや訂正を自動で覚える機能もあります（Public Preview）。覚えた内容よりも、管理者の設定やその場の依頼のほうが優先されます。
 
-明示的に頼まなくても、会話から好みや訂正を学ぶ機能もあります。こちらはPublic Previewです。メモリと他の情報が食い違った場合は、管理者やエージェントの指示、セマンティックビューや現在のクエリ結果、現在のメッセージの順に優先されます。メモリの優先度は最も低い扱いです。
+### Automations：定期レポートを任せる
 
-### 8. Automations：定期レポートを任せる
-
-最後に、同じ会話で「この売上サマリーを毎週月曜9時にメールで送って」と頼みました。
+「この売上サマリーを毎週月曜9時にメールで送って」と頼むと、会話の中で定期レポート（Automation）が作られました。
 
 ![Automationの作成結果。週次売上サマリーのカードに、毎週月曜9時（Asia/Tokyo）のスケジュールと初回の配信日が表示されている。](/images/snowflake-cowork-features/19-automation-created.png)
 
-会話の中でAutomationが作られ、初回の配信日も案内されました。回答の最後には「グラフは棒グラフで作ります」とあり、直前に保存したメモリが反映されています。
+作ったAutomationは、左のナビゲーションのAutomationsに並びます。この画面には、平日朝のブリーフィングや売上の異常の検知などのテンプレートもあります。
 
-作ったAutomationは、左のナビのAutomationsに並びます。
+![Automationsの画面。Activeのタブに週次売上サマリーがあり、下にテンプレートが並ぶ。一覧の2件目はぼかしている。](/images/snowflake-cowork-features/20-automations-tab.png)
 
-![Automationsの画面。Activeのタブに作成した週次売上サマリーがあり、その下にMorning BriefやRevenue anomaly checkなどのテンプレートが並ぶ。](/images/snowflake-cowork-features/20-automations-tab.png)
-
-この画面からも、入力欄やテンプレートを使って新しく作れます。テンプレートには、平日朝のブリーフィング、主要指標の確認、売上の異常の検知、在庫リスクの確認などがあります。一覧の2件目は検証とは関係のない既存のものなので、ぼかしています。
-
-鉛筆のアイコンを押すと、設定の画面が開きます。
+指示の文面は、会話の内容から自動で書かれていました。直前に作ったスキルの手順を守ることと、覚えさせた「グラフは棒グラフ」の2つが入っています。
 
 ![Edit automationの画面。名前、指示、エージェント、頻度、タイムゾーン、通知、外部アプリでできる操作の項目が並ぶ。](/images/snowflake-cowork-features/21-automation-edit.png)
 
-Instructionsには、会話の内容から指示文が自動で書かれていました。作ったスキルに従うことと、グラフは棒グラフにすることが含まれています。頻度は毎時・毎日・毎週・毎月から選べ、最短は1時間ごとです。
+配信のメールには、要点のまとめと、CoWorkで続きを質問できるリンクが入ります。頻度は毎時・毎日・毎週・毎月から選べます。
 
-「Changes this automation can make」には、このAutomationが外部のアプリで何をできるかが表示されます。今回のものは、接続したアプリに対して参照だけで、送信・作成・編集・削除はできないと表示されています。
+## 7. 外部のツールとつなぐ：コネクタ（MCP）
 
-配信メールには、要点のまとめと、CoWorkで続きを質問できるリンクが入ります。実行の履歴は、Automationsの画面に60日分残ります。メールで受け取るには、確認済みのメールアドレスが必要です。
+CoWorkは、MCP（Model Context Protocol）という共通の仕組みで、Snowflakeの外にあるツールともつながります。会社の管理者が有効にしたツールが、入力欄の「＋」メニューのConnectorsに並びます。Snowflakeが接続先として用意しているツールには、Jira・Confluence、Google ドライブ、Slack、Salesforce、Notionなどがあります。
 
-### 9. コネクタと、そのほかの利用場所
+今回は、ログインの要らない作図ツールのDraw.ioを、管理者の立場で有効にして試しました。Connectorsを開くと、Draw.ioに接続済みのチェックが付いています。
 
-MCPコネクタを使うと、外部のサービスの情報を取り込んだり、操作したりできます。管理者がMCPサーバーを登録し、ユーザーはOAuthで自分のアカウントを接続します。Atlassian、GitHub、Glean、Linear、Salesforceは、少ない手順で設定します。Gmail、Google Drive、Googleカレンダーなどは、Snowflakeが用意するMCPサーバーで接続します。今回のエージェントにはコネクタを設定していません。
+![「＋」メニューのConnectorsを開いた状態。Draw.ioに緑のチェックが付き、その下にAtlassianのConnectボタンが並ぶ。](/images/snowflake-cowork-features/25-drawio-connector.png)
 
-https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp-connectors
+Atlassianのように外部のサービスへのログインが必要なツールは、「Connect」から自分のアカウントで許可してから使います。
+
+Draw.ioには、次のように頼みました。
+
+> 7月にFitness Wearの売上が急増した理由を調べて、結果をDraw.ioでロジックツリーの図にしてください。売上の伸びを「数量」と「単価」に分け、数量が伸びた要因としてSNS（インフルエンサーの投稿）とキャンペーンを比べてください。図には根拠の数字も入れてください。
+
+2分ほどで回答が返ってきました。手順を開くと、CoWorkはまずSnowflakeのデータを集計し、そのあとDraw.ioのツールを2回使っていました。コネクタのアイコンが付いた「XMLリファレンス取得」と「ロジックツリー作成」が、Draw.ioを使った手順です。
+
+![回答の手順。データの取得のあとに、コネクタのアイコン付きでXMLリファレンス取得とロジックツリー作成が並ぶ。下に「draw.ioで開く」のリンクがある。](/images/snowflake-cowork-features/26-drawio-steps.png)
+
+回答の「draw.ioで開く」を押すと、ブラウザのdraw.io（diagrams.net）で図が開きます。
+
+![draw.ioで開いたロジックツリー。売上の伸びを数量と単価に分け、数量の要因としてSNSとキャンペーンを比べている。右下に結論のメモがある。](/images/snowflake-cowork-features/27-drawio-diagram.png)
+
+売上の伸び（前月比+212%）を数量と単価に分け、伸びたのは数量だと示しています。数量の要因を見ると、SNSで紹介された1週間は、1日の販売数量が通常の約10倍でした。キャンペーンだけの期間は、施策前とほぼ同じでした。結論は右下のメモにまとまっています。
+
+図の数字を元のデータで集計し直したところ、6月と7月の売上・数量・単価は一致していました。図の「通常の約50倍」は、Instagramだけで比べた言及数です。PowerPointの「約19倍」は、SNS全体で比べた値です。
+
+図はdraw.ioの画面で編集して、画像として書き出せます。Snowflakeのデータで分析し、その結果を外部のツールで形にするところまでを、1つのチャットで頼めました。
+
+管理者がこうしたツールを有効にする仕組み（Cortex AI GatewayのTools）は、次の記事でDraw.ioを例に紹介されています。
+
+https://zenn.dev/snowflakejp/articles/01fc867db3bf02
+
+## 8. どこからでも使う：Slack・Teams・スマホ
 
 CoWorkは、ブラウザ以外からも使えます。
 
-- Slackでは、DMやメンションで質問できます（Public Preview）。チャンネルをサービスユーザーに紐づける機能（Private Preview）では、そのサービスユーザーの権限で動きます。
+- Slackでは、DMやメンションで質問できます（Public Preview）。
 - Microsoft TeamsとMicrosoft 365 Copilotからは、CoWorkと同じエージェントを使えます。
-- モバイルアプリでは、チャット、ファイルや画像の添付、音声入力が使えます。
-
-### 10. 今回は試さなかった機能
-
-次の機能は、今回の環境では試していません。
-
-- Profiles（Public Preview）は、質問を専門のエージェントに自動で振り分ける機能です。管理者が、どのエージェントに振り分けるかと、その指示を設定します。
-- Dashboards（Public Preview）は、SnowsightでCoCoに頼んで作ったダッシュボードを、CoWorkで開いて質問できる機能です。
-- Analytical search（Public Preview）は、大量の文書を検索で絞り込み、AI関数とSQLで件数や傾向を集計する機能です。
-- Botsは、Snowflake Expedition 2026で発表された、バックグラウンドで作業を進めるエージェントです。2026年12月26日時点では、公開ドキュメントにまだ記載がありません。
-
-## 後半：管理者向けの設定ポイント
-
-### エージェントを用意してCoWorkに表示する
-
-CoWorkで使うエージェントは、Cortex Agentsとして作ります。今回は次の定義で作りました。
-
-```sql:検証用エージェント（抜粋）
-CREATE AGENT DASH_DB_SI.RETAIL.COWORK_BLOG_DEMO
-  PROFILE = '{"display_name": "リテール分析デモ"}'
-  FROM SPECIFICATION
-  $$
-  models:
-    orchestration: auto
-  instructions:
-    response: "日本語で簡潔に回答してください。推移や比較はグラフで示してください。"
-  tools:
-    - tool_spec: {type: "cortex_analyst_text_to_sql", name: "Sales_Analyst"}
-    - tool_spec: {type: "cortex_search", name: "Support_Search"}
-    - tool_spec: {type: "data_to_chart", name: "data_to_chart"}
-    - tool_spec: {type: "code_execution", name: "code_execution"}
-  tool_resources:
-    Sales_Analyst:
-      semantic_view: "DASH_DB_SI.RETAIL.DDD"
-      execution_environment: {type: "warehouse", warehouse: "SI_DEMO_WH"}
-    Support_Search:
-      search_service: "DASH_DB_SI.RETAIL.SUPPORT_DATA"
-      id_column: "ID"
-      title_column: "TITLE"
-    code_execution: {}
-  $$;
-```
-
-アカウントにCoWorkオブジェクトがある場合は、そこに追加したエージェントだけがCoWorkに表示されます。追加していないエージェントは、直接リンクかSnowsightから開きます。
-
-```sql
-ALTER SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT
-  ADD AGENT DASH_DB_SI.RETAIL.COWORK_BLOG_DEMO;
-```
-
-デモ用のアカウントでは、エージェントの選択メニューに、ほかのデモのエージェントも並びます。画面を人に見せる予定があるなら、CoWorkオブジェクトに入れるエージェントを絞ってください。
-
-### code executionを有効にする
-
-ドキュメント生成と、スクリプトを実行するスキルには、エージェントのcode executionツールが必要です。Snowsightでは、Agent Studioでエージェントを開き、構成 > ツールで切り替えます。
-
-![Agent Studioのエージェント設定のツール画面。ウェブ検索と分析検索はオフ、コード実行ツールはオンになっている。](/images/snowflake-cowork-features/22-agent-code-execution.png)
-
-同じ画面で、Web検索と分析検索（Analytical search）も切り替えられます。Web検索は、先にアカウント単位で有効にしておく必要があります。
-
-### セマンティックビューにリレーションシップを定義する
-
-今回のセマンティックビューには5つのテーブルが入っていましたが、リレーションシップは1つも定義されていませんでした。そのためエージェントは、売上と商品マスタを別々に取得し、サンドボックスで結合していました。結果として、保存したグラフにはSQLが残りませんでした。
-
-テーブル間の関係や指標の定義をセマンティックビューに書いておくと、集計がSQLで完結しやすくなります。保存したグラフを最新のデータで更新できるかにも関わるので、CoWorkを広げる前に整えておきたいポイントです。
-
-### 権限とガバナンス
-
-Cortex Analystが生成したSQLは、ユーザー本人の認証情報で実行されます。ロールによるアクセス制御、行アクセスポリシー、マスキングポリシーは、Automationsやスキルの実行でも適用されます。
-
-ただし、次の点には注意が必要です。
-
-- Cortex Searchは、検索サービスの所有者の権限で検索します。利用者のロールでは読めない行も、検索結果に含まれることがあります。
-- 所有者権限のストアドプロシージャをカスタムツールにすると、所有者の権限で動きます。
-- エージェントのクエリには、選んだロールに加えてセカンダリロールも使われます。既定の `DEFAULT_SECONDARY_ROLES = ('ALL')` では、ユーザーに付与されたすべてのロールが有効です。ポリシーは `CURRENT_ROLE()` ではなく `IS_ROLE_IN_SESSION()` で書くよう案内されています。
-
-ユーザーには、エージェントと、エージェントが使うオブジェクトへの権限が必要です。
-
-| 権限 | 対象 |
-| --- | --- |
-| USAGE | エージェントと、関連するオブジェクトがあるデータベース・スキーマ |
-| USAGE | ツールに設定したウェアハウス |
-| SELECT | セマンティックビューと、セマンティックビューが参照するテーブル |
-| USAGE | Cortex Searchのサービス |
-| USAGE | カスタムツールの関数やプロシージャ |
-
-Cortexの機能を使うためのデータベースロール `SNOWFLAKE.CORTEX_USER` は、既定でPUBLICに付与されています。一部のユーザーに絞る場合は、PUBLICから取り消して、必要なロールに `SNOWFLAKE.CORTEX_AGENT_USER` を付与します。Cortex Analystを使うエージェントでは、`SNOWFLAKE.CORTEX_ANALYST_USER` も付与します。
-
-CoWork以外の画面を使わせたくないユーザーは、利用できる画面をCoWorkに限定できます。
-
-```sql
-ALTER USER <user_name> SET ALLOWED_INTERFACES = (SNOWFLAKE_INTELLIGENCE);
-```
-
-### 機能ごとのオン・オフ
-
-主な機能は、管理者が個別に止めるか、使えるロールを絞ります。
-
-| 機能 | 既定の状態 | 制御の方法 |
-| --- | --- | --- |
-| Automations | PUBLICに `EXECUTE AGENT TASK` が付与済み | 権限を取り消す、または特定のロールにだけ付与する |
-| アーティファクトの共有 | 種類ごとの `MANAGE ACCESS` 権限がPUBLICに付与済み | 権限で制御するほか、CoWorkの設定で共有自体をオフにできる |
-| メモリ | 有効 | パラメーター `ENABLE_AGENT_MEMORY` をアカウントかユーザーで `FALSE` にする |
-| Web検索 | 無効 | アカウントで有効にしたうえで、エージェントごとにオンにする |
-| ダッシュボードのデータの利用 | 有効 | エージェントの `dashboard_data_access` を `false` にする |
-
-たとえば、Automationsを特定のロールだけに許可するには、次のように実行します。
-
-```sql
-REVOKE EXECUTE AGENT TASK ON ACCOUNT FROM ROLE PUBLIC;
-GRANT EXECUTE AGENT TASK ON ACCOUNT TO ROLE <role_name>;
-```
-
-アーティファクトの共有の権限がPUBLICに付いているのは、動作変更が有効になっているアカウントの場合です。今回のアカウントでは、5種類すべての `MANAGE ACCESS` がPUBLICに付与されていました。
-
-ダッシュボードのデータの利用は、ダッシュボードについての質問に、エージェント自身のデータ範囲に加えてダッシュボードのテーブルを使えるようにする設定です。2026年10月26日から順次、既定で有効にすると案内されています。機密性の高いデータを扱うエージェントでは、オフにすることを検討してください。
-
-### コストの管理
-
-Automationsは、実行のたびに作成したユーザーのコンピュートを使い、通常のタスクとして課金されます。CoWork全体の支出は、CoWorkオブジェクトのリソース予算で監視できます。個人の利用量には、ユーザーごとのクォータで上限を設けます。
-
-## 試してみて分かった注意点
-
-### 回答の数値は確認する
-
-チャートの回答文に、表の値と合わない倍率が書かれていました。グラフと表は正しくても、文章の要約で計算を誤ることがあります。資料として共有する前に、表やExploreのデータで数値を確かめてください。
-
-### スキルは作ったあとに一覧で確かめる
-
-1回目に会話でスキルを作ったときは、「作りました」という回答のあとも、`/` のメニューとスキルの一覧に出ませんでした。実行の手順を開くと、サンドボックスで `SKILL.md` を書き出すコマンドが動いていました。2回目は同じ依頼で「Loaded skill skill-development」と出て、スキルとして登録されました。スキルを前提にAutomationを組む場合は、先に新しいチャットでスキルを呼び出せるか確かめてください。
-
-### 共有の前に中身を見直す
-
-会話の共有とHTMLレポートの公開は、保存した時点の内容をそのまま見せます。受け取った人に元のデータへの権限がなくても、共有された内容は見えます。社外秘の数字や顧客名が含まれていないか、共有の前に確認してください。
+- スマホアプリ（iOS、Android）では、チャット、ファイルや画像の添付、音声入力が使えます。AndroidはPublic Previewです。
 
 ## まとめ
 
-CoWorkで、チャットのグラフからDeep Research、ドキュメント生成、スキル・メモリ・Automationsまでを試しました。質問から原因の調査、資料の作成、定期レポートの設定まで、会話を続けるだけで進められます。保存したメモリの内容がAutomationの指示文に入るなど、機能同士もつながっていました。
+CoWorkで、質問からDeep Research、資料の作成、ダッシュボードでの深掘り、定期レポート、外部ツールとの連携までを試しました。どれも、チャットで頼むところから始まります。
 
-導入する側で効いてくるのは、セマンティックビューと権限の設計です。リレーションシップがないと、グラフにSQLが残らず、最新のデータで更新できません。Cortex Analystはユーザー本人の権限で動きますが、Cortex Searchは所有者の権限で検索します。
+試した中では、PowerPointとHTMLレポートの仕上がりが印象に残りました。構成と書き方を伝えると、10分足らずで会議資料のたたき台に使える資料ができました。ただし、金額の通貨や商品名のずれのようなデータの問題は、AIが気づいて書いてくれても、直すのは人です。回答の数字は表や元のデータで確かめ、資料は配る前に一度読んでから使ってください。
 
-これから試す場合は、架空のデータと検証用のエージェントで一巡させてから、実データに広げてみてください。
+まずは、普段表計算ソフトで集計している質問を、そのままCoWorkに聞いてみてください。
 
 ## 参考資料
 
 - [Overview of Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork)
 - [Getting started with Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/getting-started)
 - [Chart and Thread artifacts in Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/artifacts)
-- [Snowflake Artifacts](https://docs.snowflake.com/en/user-guide/snowflake-artifacts)
 - [Document generation in Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/document-generation)
+- [Snowflake Dashboards](https://docs.snowflake.com/en/user-guide/snowflake-dashboards)
 - [User skills in Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/user-skills)
 - [Implicit user memory in Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/user-memory)
 - [Automations in Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/automations)
-- [About multi-agent orchestration in Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/about-cowork-profiles)
-- [User access and settings for agents](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/deploy-agents)
-- [Create and manage agents](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-manage)
-- [Access control and authentication（Cortex Agents）](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-setup)
-- [Query a Cortex Search Service](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service)
-- [Caller's-rights semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/callers-rights)
 - [MCP Connectors](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp-connectors)
-- [Cortex Agents for Slack](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-slack-integration)
-- [Cortex Agents for Microsoft Teams and Microsoft 365 Copilot](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-teams-integration)
-- [Snowflake CoWork: Dashboard data access enabled by default for agents](https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-agent-dashboard-data-access)
-- [Snowflake CoWork: From Governed Insight to Proactive Work（Snowflake Blog, 2026年11月3日）](https://www.snowflake.com/en/blog/snowflake-cowork-profiles-automations-dashboards/)
-- [Snowflake CoCo and CoWork Power the Agentic Enterprise（プレスリリース, 2026年11月3日）](https://www.snowflake.com/en/news/press-releases/expedition-2026-coco-cowork/)
+- [Tools (Cortex AI Gateway)](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-gateway/tools)
+- [Available MCP servers](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-gateway/tools/available-servers)
+- [Snowflake データ活用 UI ガイド - 最適なツール選択で分析体験を向上させる（Snowflake Japan）](https://zenn.dev/snowflakejp/articles/be0c2053116787)
+- [【Snowflake Summit 2026】Snowflake CoWorkで変わる「データに聞く」から「仕事を進める」への進化（Finatext）](https://zenn.dev/finatext/articles/snowflake-summit-2026-cortex-cowork)
+- [Snowflake Dashboards 2.0が最高な理由と、これからBIに求められること（Snowflake Data Heroes）](https://zenn.dev/dataheroes/articles/snowflake-dashboards-2-and-future-of-bi)
+- [Snowflakeの新しいダッシュボード（Dashboards 2.0）を試してみる（Kou-zenn）](https://zenn.dev/kou_zenn/articles/snowflake-new-dashboard)
+- [Cortex AI Gateway-Part2: GAリリースにPreview以降の追加機能を検証（Snowflake Japan）](https://zenn.dev/snowflakejp/articles/01fc867db3bf02)
