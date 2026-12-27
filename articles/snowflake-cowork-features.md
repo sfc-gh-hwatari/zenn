@@ -2,7 +2,7 @@
 title: "Snowflake CoWorkでできること：質問から資料作成、ダッシュボード、外部ツール連携まで"
 emoji: "🤝"
 type: "tech"
-topics: ["snowflake", "cowork", "aiagent", "llm", "ai"]
+topics: ["snowflake", "cowork", "Snowflake CoWork",v"aiagent", "ai"]
 published: false
 publication_name: "snowflakejp"
 ---
