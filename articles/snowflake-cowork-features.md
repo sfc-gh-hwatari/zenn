@@ -31,6 +31,8 @@ https://zenn.dev/snowflakejp/articles/be0c2053116787
 
 ## CoWorkでできること
 
+CoWorkは、Snowflake公式のAIチャット画面です。Snowflake上のデータを使って、エージェントに分析や資料作成、定型作業の自動化などを任せられます。
+
 CoWorkでできることは、大きく6つに分けられます。
 
 ![Snowflake CoWorkでできることを6つに分けた図。聞く・深掘りする・資料にする・ダッシュボードで見る・任せる・つなぐのカードが並ぶ。](/images/snowflake-cowork-features/00-what-you-can-do.png)
